@@ -18,14 +18,35 @@ export default function Signup() {
                 method: 'POST',
                 body: JSON.stringify(form)
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Registration failed');
 
+            const contentType = res.headers.get('content-type');
+            const isJson = contentType && contentType.includes('application/json');
+
+            if (!res.ok) {
+                if (isJson) {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Registration failed');
+                } else {
+                    throw new Error(`Server error (${res.status}): Please ensure the backend is running.`);
+                }
+            }
+
+            if (!isJson) {
+                throw new Error('Invalid response from server (Expected JSON)');
+            }
+
+            const data = await res.json();
+            
             // Auto login after signup
-            // In a real app, we might just store the token from data and update context
-            window.location.reload(); // Simplest way to refresh state with new token in localStorage (if our context handles it)
+            localStorage.setItem('to_token', data.token);
+            localStorage.setItem('to_user', JSON.stringify(data.user));
+            window.location.reload(); 
         } catch (err: any) {
-            setError(err.message);
+            if (err.name === 'TypeError' && err.message === 'Failed to fetch') {
+                setError('Connection refused: Backend server might be down.');
+            } else {
+                setError(err.message);
+            }
             setLoading(false);
         }
     };

@@ -28,20 +28,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     const login = useCallback(async (email: string, password: string) => {
-        const res = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
-        });
-        if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.error || 'Login failed');
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
+
+            const contentType = res.headers.get('content-type');
+            const isJson = contentType && contentType.includes('application/json');
+
+            if (!res.ok) {
+                if (isJson) {
+                    const err = await res.json();
+                    throw new Error(err.error || 'Login failed');
+                } else {
+                    throw new Error(`Server error (${res.status}): Please ensure the backend is running.`);
+                }
+            }
+
+            if (!isJson) {
+                throw new Error('Invalid response from server (Expected JSON)');
+            }
+
+            const data = await res.json();
+            setToken(data.token);
+            setUser(data.user);
+            localStorage.setItem('to_token', data.token);
+            localStorage.setItem('to_user', JSON.stringify(data.user));
+        } catch (err: any) {
+            if (err.name === 'TypeError' && err.message === 'Failed to fetch') {
+                throw new Error('Connection refused: Backend server might be down.');
+            }
+            throw err;
         }
-        const data = await res.json();
-        setToken(data.token);
-        setUser(data.user);
-        localStorage.setItem('to_token', data.token);
-        localStorage.setItem('to_user', JSON.stringify(data.user));
     }, []);
 
     const logout = useCallback(() => {
