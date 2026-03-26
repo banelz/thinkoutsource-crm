@@ -72,4 +72,37 @@ router.post('/3cx', async (req, res) => {
     }
 });
 
+/**
+ * Facebook Lead Ads Webhook
+ * Expected Body (typical simplified format):
+ * {
+ *   "name": "Jane Smith",
+ *   "email": "jane@example.com",
+ *   "phone": "+1234567890",
+ *   "campaign_name": "Spring Sale 2026"
+ * }
+ */
+router.post('/facebook', async (req, res) => {
+    console.log('--- Facebook Webhook Received ---');
+    console.log(req.body);
+
+    const { name, email, phone, campaign_name } = req.body;
+
+    if (!name) {
+        return res.status(400).json({ error: 'Missing name in lead payload' });
+    }
+
+    try {
+        await pool.query(
+            "INSERT INTO leads (name, email, phone, campaign, status, priority, score, assigned_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [name, email || null, phone || null, 'Facebook CRM', 'new', 'medium', 50, null]
+        );
+        console.log(`[Facebook Webhook] Successfully added new unassigned lead: ${name}`);
+        res.json({ success: true, message: 'Lead added from Facebook' });
+    } catch (err) {
+        console.error('[Facebook Webhook Error]', err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 export default router;

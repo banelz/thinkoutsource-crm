@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:5173'], credentials: true }));
 app.use(express.json());
@@ -19,6 +19,7 @@ import callRoutes from './routes/calls.js';
 import analyticsRoutes from './routes/analytics.js';
 import webhookRoutes from './routes/webhooks.js';
 import campaignRoutes from './routes/campaigns.js';
+import integrationRoutes from './routes/integrations.js';
 import session from 'express-session';
 import passport from './config/passport.js';
 
@@ -39,6 +40,7 @@ app.use('/api/leads', noteRoutes); // nested: /api/leads/:id/notes
 app.use('/api/calls', callRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/webhooks', webhookRoutes);
+app.use('/api/integrations', integrationRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));

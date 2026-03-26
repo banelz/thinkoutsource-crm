@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiFetch } from '../../contexts/AuthContext';
+import Logo from '../shared/Logo';
 
 export default function Signup() {
     const { login } = useAuth(); // We'll manually login after signup or redirect
@@ -65,9 +66,11 @@ export default function Signup() {
                 animate={{ opacity: 1, y: 0 }}
                 className="relative z-10 w-full max-w-lg px-4"
             >
-                <motion.div className="text-center mb-8">
-                    <h1 className="text-3xl font-black text-white tracking-tight">Join ThinkOutsource</h1>
-                    <p className="text-slate-400 text-sm mt-1">Create your professional CRM account</p>
+                <motion.div className="flex flex-col items-center justify-center text-center mb-8">
+                    <div className="mb-4 scale-110 drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]">
+                        <Logo className="h-10" />
+                    </div>
+                    <h1 className="text-xl font-bold text-white tracking-tight mt-2">Join ThinkOutsource Network</h1>
                 </motion.div>
 
                 <motion.div className="glass-card rounded-3xl p-8 border border-white/10" style={{ background: 'rgba(20, 12, 8, 0.8)', backdropFilter: 'blur(24px)' }}>

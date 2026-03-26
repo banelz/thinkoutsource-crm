@@ -102,10 +102,15 @@ export default function LeadDetail({ leadId, onBack }: LeadDetailProps) {
                 </div>
                 <div className="flex gap-2 flex-shrink-0 flex-wrap justify-end">
                     {lead.phone && (
-                        <a href={`tel:${lead.phone}`}
-                            className="flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 px-4 py-2 rounded-xl text-sm font-bold hover:bg-emerald-500/25 transition-all">
-                            📞 Call
-                        </a>
+                        <button 
+                            onClick={() => {
+                                window.location.href = `tel:${lead.phone}`;
+                                setTimeout(() => setCallOpen(true), 400);
+                            }}
+                            className="flex items-center gap-1.5 bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-black hover:bg-emerald-600 transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] glow-cyan"
+                        >
+                            📞 Call via 3CX
+                        </button>
                     )}
                     <button onClick={() => setCallOpen(true)} className="flex items-center gap-1.5 bg-primary/15 border border-primary/30 text-primary px-4 py-2 rounded-xl text-sm font-bold hover:bg-primary/25 transition-all">
                         + Log Call
@@ -230,6 +235,82 @@ export default function LeadDetail({ leadId, onBack }: LeadDetailProps) {
                     </div>
                 </form>
             </Modal>
+
+            {/* Debt Review Payment Tracking UI */}
+            {lead.status === 'converted' && (
+                <div className="glass-card rounded-2xl p-6 border border-emerald-500/30 bg-emerald-900/5 mt-6 mb-6">
+                    <h3 className="text-lg font-black text-emerald-400 mb-4 flex items-center gap-2">💰 Debt Review Payment Tracking</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">Select Pricing Plan</label>
+                            <select 
+                                value={lead.payment_plan || ''} 
+                                onChange={async (e) => {
+                                    const plan = parseInt(e.target.value) || null;
+                                    await apiFetch(`/api/leads/${lead.id}`, { method: 'PUT', body: JSON.stringify({ ...lead, payment_plan: plan }) });
+                                    fetchAll();
+                                }}
+                                className={inp}
+                            >
+                                <option value="">-- No Plan Selected --</option>
+                                <option value="7000">Once-off Payment (R7000)</option>
+                                <option value="4000">R4000 / month (2 months to hit R8000)</option>
+                                <option value="2000">R2000 / month (4 months to hit R8000)</option>
+                                <option value="1000">R1000 / month (8 months to hit R8000)</option>
+                                <option value="800">R800 / month (10 months to hit R8000)</option>
+                            </select>
+                            
+                            {lead.payment_plan && (
+                                <div className="mt-4">
+                                    <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">Next Debit Date</label>
+                                    <input 
+                                        type="date" 
+                                        className={inp}
+                                        value={lead.next_debit_date ? new Date(lead.next_debit_date).toISOString().split('T')[0] : ''}
+                                        onChange={async (e) => {
+                                            await apiFetch(`/api/leads/${lead.id}`, { method: 'PUT', body: JSON.stringify({ ...lead, next_debit_date: e.target.value }) });
+                                            fetchAll();
+                                        }}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                        
+                        {lead.payment_plan && (
+                            <div className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
+                                <div>
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-xs font-bold text-slate-500 uppercase">Payments Made</span>
+                                        <span className="text-xl font-black text-white">{lead.payments_made || 0} <span className="text-sm text-slate-500">/ {lead.payment_plan === 7000 ? 1 : Math.round(8000 / lead.payment_plan)}</span></span>
+                                    </div>
+                                    <div className="w-full bg-white/5 rounded-full h-3 mb-4 overflow-hidden">
+                                        <motion.div 
+                                            className="h-full rounded-full bg-emerald-500" 
+                                            initial={{ width: 0 }} 
+                                            animate={{ width: `${Math.min(100, ((lead.payments_made || 0) / (lead.payment_plan === 7000 ? 1 : 8000 / lead.payment_plan)) * 100)}%` }} 
+                                        />
+                                    </div>
+                                    
+                                    <p className="text-sm text-slate-300 mb-1">
+                                        Next Scheduled Debit: <span className="font-bold text-white">{lead.next_debit_date ? new Date(lead.next_debit_date).toLocaleDateString() : 'Not Set'}</span>
+                                    </p>
+                                </div>
+                                
+                                <button 
+                                    onClick={async () => {
+                                        const res = await apiFetch(`/api/leads/${lead.id}/payment`, { method: 'POST' });
+                                        if(res.ok) fetchAll();
+                                    }}
+                                    className="w-full py-3 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 transition-all mt-4 glow-primary"
+                                >
+                                    ✓ Log Debit Order Paid
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Edit Lead Modal */}
             <Modal open={editing} onClose={() => setEditing(false)} title="Edit Lead" wide>

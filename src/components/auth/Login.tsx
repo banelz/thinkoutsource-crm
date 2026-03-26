@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../contexts/AuthContext';
+import Logo from '../shared/Logo';
 
 export default function Login() {
     const { login } = useAuth();
@@ -40,15 +41,11 @@ export default function Login() {
                 className="relative z-10 w-full max-w-md px-4"
             >
                 {/* Logo area */}
-                <motion.div className="text-center mb-10" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/20 border border-primary/30 mb-4 glow-primary">
-                        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-                            <path d="M4 8h24M4 16h16M4 24h20" stroke="#ec5b13" strokeWidth="2.5" strokeLinecap="round" />
-                            <circle cx="26" cy="24" r="4" fill="#ec5b13" />
-                        </svg>
+                <motion.div className="flex flex-col items-center justify-center text-center mb-10" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                    <div className="mb-6 scale-125 origin-bottom drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]">
+                        <Logo className="h-12" />
                     </div>
-                    <h1 className="text-3xl font-black text-white tracking-tight">ThinkOutsource</h1>
-                    <p className="text-slate-400 text-sm mt-1 tracking-widest uppercase font-medium">CRM Command Centre</p>
+                    <p className="text-slate-400 text-sm mt-2 tracking-widest uppercase font-medium">CRM Command Centre</p>
                 </motion.div>
 
                 {/* Card */}

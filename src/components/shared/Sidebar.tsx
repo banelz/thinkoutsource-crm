@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../contexts/AuthContext';
 import type { View } from '../../types';
+import Logo from './Logo';
 
 interface SidebarProps {
     currentView: View;
@@ -13,6 +14,7 @@ const adminNavItems = [
     { view: 'leads' as View, label: 'Leads', icon: '◎', desc: 'Manage' },
     { view: 'agents' as View, label: 'Agents', icon: '◈', desc: 'Fleet' },
     { view: 'campaigns' as View, label: 'Campaigns', icon: '⚑', desc: 'Operations' },
+    { view: 'channels' as View, label: 'Channels', icon: '⚏', desc: 'Integrations' },
     { view: 'analytics' as View, label: 'Analytics', icon: '◇', desc: 'Reports' },
 ];
 
@@ -29,19 +31,8 @@ export default function Sidebar({ currentView, setView }: SidebarProps) {
     return (
         <aside className="w-64 h-screen flex flex-col glass-card border-r border-white/5 relative z-30 flex-shrink-0">
             {/* Header */}
-            <div className="p-6 border-b border-white/5">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center glow-primary flex-shrink-0">
-                        <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
-                            <path d="M4 8h24M4 16h16M4 24h20" stroke="#ec5b13" strokeWidth="2.5" strokeLinecap="round" />
-                            <circle cx="26" cy="24" r="4" fill="#ec5b13" />
-                        </svg>
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-white font-bold text-sm leading-tight truncate">ThinkOutsource</p>
-                        <p className="text-primary text-[10px] font-semibold uppercase tracking-widest">CRM v2.0</p>
-                    </div>
-                </div>
+            <div className="py-6 px-4 border-b border-white/5 flex flex-col items-center justify-center">
+                <Logo className="h-8 w-full object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] hover:scale-105 transition-transform cursor-pointer" />
             </div>
 
             {/* Nav */}

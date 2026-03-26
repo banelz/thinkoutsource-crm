@@ -14,6 +14,9 @@ router.get('/summary', authenticateToken, requireAdmin, async (req, res) => {
         const [[conversions]] = await pool.query("SELECT COUNT(*) AS count FROM leads WHERE status = 'converted'");
         const [[avgDuration]] = await pool.query("SELECT AVG(duration_secs) AS avg FROM call_logs WHERE duration_secs > 0");
         const [[newLeads]] = await pool.query("SELECT COUNT(*) AS count FROM leads WHERE status = 'new'");
+        
+        const [[contacted]] = await pool.query("SELECT COUNT(*) AS count FROM leads WHERE status != 'new'");
+        const [[revenue]] = await pool.query("SELECT SUM(CASE WHEN payment_plan = 7000 THEN 7000 WHEN payment_plan IS NOT NULL THEN 8000 ELSE 0 END) AS total FROM leads WHERE status = 'converted'");
 
         // Lead status breakdown
         const [statusBreakdown] = await pool.query("SELECT status, COUNT(*) AS count FROM leads GROUP BY status");
@@ -53,6 +56,8 @@ router.get('/summary', authenticateToken, requireAdmin, async (req, res) => {
                 avgDurationSecs: Math.round(avgDuration.avg || 0),
                 newLeads: newLeads.count,
                 conversionRate: totalLeads.count > 0 ? ((conversions.count / totalLeads.count) * 100).toFixed(1) : 0,
+                responseRate: totalLeads.count > 0 ? ((contacted.count / totalLeads.count) * 100).toFixed(1) : 0,
+                revenueGenerated: revenue.total || 0,
             },
             statusBreakdown,
             agentRanking,
@@ -84,6 +89,12 @@ router.get('/agent/:id', authenticateToken, async (req, res) => {
         const [[avgDuration]] = await pool.query(
             "SELECT AVG(duration_secs) AS avg FROM call_logs WHERE agent_id = ? AND duration_secs > 0", [agentId]
         );
+        const [[contacted]] = await pool.query(
+            "SELECT COUNT(*) AS count FROM leads WHERE assigned_to = ? AND status != 'new'", [agentId]
+        );
+        const [[revenue]] = await pool.query(
+            "SELECT SUM(CASE WHEN payment_plan = 7000 THEN 7000 WHEN payment_plan IS NOT NULL THEN 8000 ELSE 0 END) AS total FROM leads WHERE assigned_to = ? AND status = 'converted'", [agentId]
+        );
 
         // Target
         const [target] = await pool.query(
@@ -110,6 +121,9 @@ router.get('/agent/:id', authenticateToken, async (req, res) => {
             conversions: conversions.count,
             totalLeads: totalLeads.count,
             avgDurationSecs: Math.round(avgDuration.avg || 0),
+            responseRate: totalLeads.count > 0 ? ((contacted.count / totalLeads.count) * 100).toFixed(1) : 0,
+            closeRate: totalLeads.count > 0 ? ((conversions.count / totalLeads.count) * 100).toFixed(1) : 0,
+            revenueGenerated: revenue.total || 0,
             target: target[0] || { calls_target: 200, conversions_target: 20 },
             dailyCalls,
             outcomes,

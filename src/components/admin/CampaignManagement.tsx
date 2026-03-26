@@ -14,6 +14,11 @@ export default function CampaignManagement() {
     const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
     const [assignedAgents, setAssignedAgents] = useState<number[]>([]);
 
+    // Facebook leads state
+    const [unassignedLeads, setUnassignedLeads] = useState<any[]>([]);
+    const [isAssignLeadModalOpen, setIsAssignLeadModalOpen] = useState(false);
+    const [selectedLead, setSelectedLead] = useState<any>(null);
+    const [selectedAgentForLead, setSelectedAgentForLead] = useState<number | null>(null);
     const [newCampaign, setNewCampaign] = useState({ name: '', description: '', status: 'active' });
 
     useEffect(() => {
@@ -22,12 +27,15 @@ export default function CampaignManagement() {
 
     const fetchData = async () => {
         try {
-            const [cRes, aRes] = await Promise.all([
+            const [cRes, aRes, lRes] = await Promise.all([
                 apiFetch('/api/campaigns'),
-                apiFetch('/api/agents')
+                apiFetch('/api/agents'),
+                apiFetch('/api/leads')
             ]);
             setCampaigns(await cRes.json());
             setAgents(await aRes.json());
+            const allLeads = await lRes.json();
+            setUnassignedLeads(allLeads.filter((l: any) => l.campaign === 'Facebook CRM' && !l.assigned_to));
         } catch (err) {
             console.error('Failed to fetch campaign data', err);
         } finally {
@@ -137,6 +145,52 @@ export default function CampaignManagement() {
                 ))}
             </div>
 
+            {/* Facebook CRM Integration Section */}
+            <div className="mt-12">
+                <div className="flex justify-between items-end mb-6">
+                    <div>
+                        <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+                            <span className="text-blue-500 font-serif italic text-3xl leading-none">f</span> Facebook CRM Integration
+                        </h2>
+                        <p className="text-slate-400 text-sm">Incoming unassigned leads from Facebook Lead Ads</p>
+                    </div>
+                    <button onClick={fetchData} className="px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 transition-all">
+                        ↻ Refresh Leads
+                    </button>
+                </div>
+
+                {unassignedLeads.length === 0 ? (
+                    <div className="glass-card p-8 rounded-3xl border border-white/10 text-center">
+                        <p className="text-slate-400">No unassigned Facebook leads currently.</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {unassignedLeads.map((lead) => (
+                            <div key={lead.id} className="glass-card p-6 rounded-3xl border border-blue-500/20 bg-blue-900/5 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-bl-full -z-10 blur-xl"></div>
+                                <div className="flex justify-between items-start mb-4">
+                                    <h3 className="text-lg font-bold text-white">{lead.name}</h3>
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-widest bg-blue-500/20 text-blue-400">
+                                        New Lead
+                                    </span>
+                                </div>
+                                <div className="space-y-2 mb-6">
+                                    <p className="text-slate-300 text-sm flex items-center gap-2">✉️ {lead.email || 'No email'}</p>
+                                    <p className="text-slate-300 text-sm flex items-center gap-2">📱 {lead.phone || 'No phone'}</p>
+                                    <p className="text-slate-500 text-xs mt-2">Received: {new Date(lead.created_at).toLocaleString()}</p>
+                                </div>
+                                <button
+                                    onClick={() => { setSelectedLead(lead); setSelectedAgentForLead(null); setIsAssignLeadModalOpen(true); }}
+                                    className="w-full py-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-bold hover:bg-blue-500 hover:text-white transition-all"
+                                >
+                                    Assign to Agent
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+
             {/* Create Campaign Modal */}
             <Modal open={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Architecture: New Campaign">
                 <form onSubmit={handleCreateCampaign} className="space-y-4 p-2">
@@ -174,6 +228,51 @@ export default function CampaignManagement() {
                         ))}
                     </div>
                     <button onClick={handleSaveAssignments} className="w-full py-4 bg-primary text-white font-bold rounded-2xl glow-primary mt-4">Save Strategy Assignments</button>
+                </div>
+            </Modal>
+
+            {/* Assign Facebook Lead Modal */}
+            <Modal open={isAssignLeadModalOpen} onClose={() => setIsAssignLeadModalOpen(false)} title={`Assign Lead: ${selectedLead?.name}`}>
+                <div className="space-y-4 p-2">
+                    <p className="text-slate-400 text-xs mb-4">Select an agent to handle this incoming Facebook lead.</p>
+                    <div className="grid grid-cols-1 gap-2 max-h-96 overflow-y-auto pr-2 custom-scrollbar">
+                        {agents.map(a => (
+                            <div
+                                key={a.id}
+                                onClick={() => setSelectedAgentForLead(a.id)}
+                                className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${selectedAgentForLead === a.id ? 'bg-blue-500/20 border-blue-500/40' : 'bg-white/5 border-white/5 hover:bg-white/10'}`}
+                            >
+                                <div>
+                                    <p className="text-sm font-bold text-white">{a.name}</p>
+                                    <p className="text-[10px] text-slate-500">{a.department}</p>
+                                </div>
+                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${selectedAgentForLead === a.id ? 'bg-blue-500 border-blue-500' : 'border-white/10'}`}>
+                                    {selectedAgentForLead === a.id && <span className="text-white text-[10px]">✓</span>}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <button 
+                        disabled={!selectedAgentForLead}
+                        onClick={async () => {
+                            if (!selectedAgentForLead) return;
+                            try {
+                                const res = await apiFetch(`/api/leads/${selectedLead.id}`, {
+                                    method: 'PUT',
+                                    body: JSON.stringify({ assigned_to: selectedAgentForLead })
+                                });
+                                if (res.ok) {
+                                    setIsAssignLeadModalOpen(false);
+                                    fetchData();
+                                }
+                            } catch (err) {
+                                console.error('Failed to assign lead', err);
+                            }
+                        }} 
+                        className="w-full py-4 bg-blue-500 text-white font-bold rounded-2xl glow-cyan mt-4 disabled:opacity-50 transition-all hover:bg-blue-600 cursor-pointer"
+                    >
+                        Confirm Assignment
+                    </button>
                 </div>
             </Modal>
 

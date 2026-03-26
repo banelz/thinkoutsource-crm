@@ -89,7 +89,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
 
 // PUT /api/leads/:id
 router.put('/:id', authenticateToken, async (req, res) => {
-    const { name, company, email, phone, location, campaign, priority, score, value, assigned_to } = req.body;
+    const { name, company, email, phone, location, campaign, priority, score, value, assigned_to, payment_plan, next_debit_date } = req.body;
     try {
         const [existing] = await pool.query('SELECT * FROM leads WHERE id = ?', [req.params.id]);
         if (!existing[0]) return res.status(404).json({ error: 'Lead not found' });
@@ -101,9 +101,9 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
         await pool.query(`
       UPDATE leads SET name=?, company=?, email=?, phone=?, location=?, campaign=?,
-        priority=?, score=?, value=?, assigned_to=?
+        priority=?, score=?, value=?, assigned_to=?, payment_plan=?, next_debit_date=?
       WHERE id = ?
-    `, [name, company, email, phone, location, campaign, priority, score, value, assigned_to, req.params.id]);
+    `, [name, company, email, phone, location, campaign, priority, score, value, assigned_to, payment_plan || null, next_debit_date || null, req.params.id]);
 
         const [updated] = await pool.query('SELECT * FROM leads WHERE id = ?', [req.params.id]);
         res.json(updated[0]);
@@ -195,6 +195,24 @@ router.post('/import/excel', authenticateToken, requireAdmin, upload.single('fil
         console.error(err);
         if (req.file) fs.unlinkSync(req.file.path);
         res.status(500).json({ error: 'Server error during excel import' });
+    }
+});
+
+// POST /api/leads/:id/payment (log payment cycle)
+router.post('/:id/payment', authenticateToken, async (req, res) => {
+    try {
+        await pool.query(`
+            UPDATE leads 
+            SET payments_made = payments_made + 1,
+                next_debit_date = DATE_ADD(next_debit_date, INTERVAL 1 MONTH)
+            WHERE id = ? AND payment_plan IS NOT NULL
+        `, [req.params.id]);
+        
+        const [updated] = await pool.query('SELECT * FROM leads WHERE id = ?', [req.params.id]);
+        res.json(updated[0] || { success: true });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error tracking payment' });
     }
 });
 

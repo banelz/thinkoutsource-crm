@@ -52,9 +52,9 @@ export default function AgentDashboard({ onSelectLead }: AgentDashboardProps) {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard index={0} label="Calls This Month" value={analytics?.callsThisMonth ?? 0} trend="up" change={8.1} />
-                <StatCard index={1} label="Conversions" value={analytics?.conversions ?? 0} trend="up" change={5.2} color="#22c55e" />
-                <StatCard index={2} label="Conversion Rate" value={`${convRate}%`} trend="up" />
+                <StatCard index={0} label="Response Rate" value={`${analytics?.responseRate ?? '0.0'}%`} trend="up" color="#3b82f6" />
+                <StatCard index={1} label="Close Rate" value={`${analytics?.closeRate ?? '0.0'}%`} trend="up" color="#22c55e" />
+                <StatCard index={2} label="Revenue Gen." value={`R${analytics?.revenueGenerated ?? 0}`} trend="up" color="#ec5b13" />
                 <StatCard index={3} label="Avg Handle Time" value={fmtDur(analytics?.avgDurationSecs ?? 0)} />
             </div>
 

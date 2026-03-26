@@ -16,10 +16,9 @@ export default function MyAnalytics() {
     if (loading) return <div className="flex items-center justify-center h-64 text-slate-500">Loading your analytics...</div>;
     if (!data) return <div className="text-red-400 text-center py-12">Failed to load analytics.</div>;
 
-    const { callsThisMonth, conversions, totalLeads, avgDurationSecs, target, dailyCalls, outcomes } = data;
-    const callPct = Math.min(100, Math.round((callsThisMonth / target.calls_target) * 100));
-    const convPct = Math.min(100, Math.round((conversions / target.conversions_target) * 100));
-    const convRate = callsThisMonth > 0 ? ((conversions / callsThisMonth) * 100).toFixed(1) : '0';
+    const { callsThisMonth, conversions, totalLeads, avgDurationSecs, target, dailyCalls, outcomes, responseRate, closeRate, revenueGenerated } = data;
+    const callPct = target && target.calls_target > 0 ? Math.min(100, Math.round((callsThisMonth / target.calls_target) * 100)) : 0;
+    const convPct = target && target.conversions_target > 0 ? Math.min(100, Math.round((conversions / target.conversions_target) * 100)) : 0;
     const fmtDur = (s: number) => `${Math.floor(s / 60)}m ${s % 60}s`;
 
     const OUTCOME_COLORS: Record<string, string> = {
@@ -37,10 +36,10 @@ export default function MyAnalytics() {
             {/* Summary stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                    { label: 'Calls This Month', value: callsThisMonth, color: '#ec5b13' },
-                    { label: 'Conversions', value: conversions, color: '#22c55e' },
-                    { label: 'Conversion Rate', value: `${convRate}%`, color: '#00f2ff' },
-                    { label: 'Avg Handle Time', value: fmtDur(avgDurationSecs) },
+                    { label: 'Response Rate', value: `${responseRate || 0}%`, color: '#3b82f6' },
+                    { label: 'Close Rate', value: `${closeRate || 0}%`, color: '#22c55e' },
+                    { label: 'Revenue Generated', value: `R${revenueGenerated || 0}`, color: '#ec5b13' },
+                    { label: 'Avg Handle Time', value: fmtDur(avgDurationSecs || 0) },
                 ].map((s, i) => (
                     <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
                         className="glass-card rounded-2xl p-5 border border-white/5">

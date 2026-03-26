@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS leads (
   value VARCHAR(30),
   assigned_to INT UNSIGNED,
   created_by INT UNSIGNED,
+  payment_plan INT DEFAULT NULL,
+  payments_made INT DEFAULT 0,
+  next_debit_date DATETIME DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,
@@ -82,3 +85,21 @@ CREATE INDEX idx_leads_status ON leads(status);
 CREATE INDEX idx_call_logs_agent ON call_logs(agent_id);
 CREATE INDEX idx_call_logs_lead ON call_logs(lead_id);
 CREATE INDEX idx_call_logs_called_at ON call_logs(called_at);
+
+-- Campaigns table
+CREATE TABLE IF NOT EXISTS campaigns (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  status VARCHAR(50) DEFAULT 'active',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Campaign Agents mapping
+CREATE TABLE IF NOT EXISTS campaign_agents (
+  campaign_id INT UNSIGNED NOT NULL,
+  agent_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (campaign_id, agent_id),
+  FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE,
+  FOREIGN KEY (agent_id) REFERENCES users(id) ON DELETE CASCADE
+);

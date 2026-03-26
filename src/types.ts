@@ -9,6 +9,7 @@ export type View =
   | 'my-leads'
   | 'my-analytics'
   | 'lead-detail'
+  | 'channels'
   | 'settings';
 
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'proposal' | 'converted' | 'lost' | 'follow-up';
