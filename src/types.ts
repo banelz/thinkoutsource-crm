@@ -5,7 +5,6 @@ export type View =
   | 'agents'
   | 'agent-detail'
   | 'analytics'
-  | 'campaigns'
   | 'my-leads'
   | 'my-analytics'
   | 'lead-detail'
@@ -31,7 +30,6 @@ export interface Lead {
   email: string;
   phone: string;
   location: string;
-  campaign: string;
   status: LeadStatus;
   priority: LeadPriority;
   score: number;
@@ -43,13 +41,6 @@ export interface Lead {
   call_count?: number;
 }
 
-export interface Campaign {
-  id: number;
-  name: string;
-  description: string;
-  status: 'active' | 'inactive';
-  created_at: string;
-}
 
 export interface Note {
   id: number;

@@ -3,6 +3,46 @@ import { motion } from 'motion/react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { apiFetch, useAuth } from '../../contexts/AuthContext';
 
+function Leaderboard() {
+    const [ranking, setRanking] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        apiFetch('/api/analytics/leaderboard').then(r => r.json()).then(setRanking).finally(() => setLoading(false));
+    }, []);
+
+    if (loading) return <div className="h-20 animate-pulse bg-white/5 rounded-2xl" />;
+
+    return (
+        <div className="glass-card rounded-2xl p-6 border border-white/5">
+            <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                🏆 Team Leaderboard <span className="text-[10px] text-slate-500 font-normal uppercase tracking-widest">(Current Month)</span>
+            </h3>
+            <div className="space-y-2">
+                {ranking.map((r, i) => (
+                    <div key={r.name} className="flex items-center gap-4 p-3 rounded-xl bg-white/3 border border-white/5">
+                        <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs ${i === 0 ? 'bg-amber-400 text-amber-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-orange-400 text-orange-950' : 'bg-white/10 text-slate-400'}`}>
+                            {i + 1}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-white truncate">{r.name}</p>
+                            <p className="text-[10px] text-slate-500">{r.department}</p>
+                        </div>
+                        <div className="text-right">
+                            <p className="text-sm font-black text-white">{r.conversions}</p>
+                            <p className="text-[9px] text-slate-500 uppercase font-bold">Conversions</p>
+                        </div>
+                        <div className="text-right min-w-[60px]">
+                            <p className="text-sm font-bold text-slate-300">{r.calls_count}</p>
+                            <p className="text-[9px] text-slate-500 uppercase font-bold">Calls</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export default function MyAnalytics() {
     const { user } = useAuth();
     const [data, setData] = useState<any>(null);
@@ -99,6 +139,9 @@ export default function MyAnalytics() {
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
+
+            {/* Leaderboard Section */}
+            <Leaderboard />
 
             {/* Call outcomes */}
             {outcomes?.length > 0 && (

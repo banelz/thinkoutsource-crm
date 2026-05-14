@@ -11,7 +11,6 @@ import LeadManagement from './components/admin/LeadManagement';
 import AgentManagement from './components/admin/AgentManagement';
 import AgentDetail from './components/admin/AgentDetail';
 import AdminAnalytics from './components/admin/AdminAnalytics';
-import CampaignManagement from './components/admin/CampaignManagement';
 import IntegratedChannels from './components/admin/IntegratedChannels';
 
 // Agent pages
@@ -75,7 +74,6 @@ function AppInner() {
         case 'leads': return <LeadManagement onSelectLead={handleSelectLead} />;
         case 'agents': return <AgentManagement onSelectAgent={handleSelectAgent} />;
         case 'analytics': return <AdminAnalytics />;
-        case 'campaigns': return <CampaignManagement />;
         case 'channels': return <IntegratedChannels />;
         default: return <AdminDashboard />;
       }

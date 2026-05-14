@@ -8,7 +8,8 @@ const app = express();
 const PORT = process.env.PORT || 5001;
 
 app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:5173'], credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Routes
 import authRoutes from './routes/auth.js';
@@ -18,7 +19,6 @@ import noteRoutes from './routes/notes.js';
 import callRoutes from './routes/calls.js';
 import analyticsRoutes from './routes/analytics.js';
 import webhookRoutes from './routes/webhooks.js';
-import campaignRoutes from './routes/campaigns.js';
 import integrationRoutes from './routes/integrations.js';
 import session from 'express-session';
 import passport from './config/passport.js';
@@ -35,7 +35,6 @@ app.use(passport.session());
 app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadRoutes);
 app.use('/api/agents', agentRoutes);
-app.use('/api/campaigns', campaignRoutes);
 app.use('/api/leads', noteRoutes); // nested: /api/leads/:id/notes
 app.use('/api/calls', callRoutes);
 app.use('/api/analytics', analyticsRoutes);
