@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { apiFetch } from '../../contexts/AuthContext';
+import { apiFetch, useAuth } from '../../contexts/AuthContext';
 import Modal from '../shared/Modal';
 
 type Tab = 'connections' | 'email' | 'automations';
@@ -14,10 +14,16 @@ function ConnectionsTab() {
     ];
 
     const [accounts, setAccounts] = useState(SOCIALS);
-    type ConfigType = 'meta' | 'linkedin' | 'whatsapp' | null;
+    type ConfigType = 'meta' | 'linkedin' | 'whatsapp' | 'email' | null;
     const [configOpen, setConfigOpen] = useState<ConfigType>(null);
-    const [config, setConfig] = useState({ META_APP_ID: '', META_APP_SECRET: '', LINKEDIN_CLIENT_ID: '', LINKEDIN_CLIENT_SECRET: '', WA_ACCOUNT_ID: '', WA_TOKEN: '' });
-    const [status, setStatus] = useState<any>({ metaConfigured: false, linkedinConfigured: false });
+    const [config, setConfig] = useState({ 
+        META_APP_ID: '', META_APP_SECRET: '', 
+        LINKEDIN_CLIENT_ID: '', LINKEDIN_CLIENT_SECRET: '', 
+        WA_ACCOUNT_ID: '', WA_TOKEN: '',
+        SENDGRID_API_KEY: '',
+        SENDER_EMAIL: 'admin@thinkoutsource.co.za'
+    });
+    const [status, setStatus] = useState<any>({ metaConfigured: false, linkedinConfigured: false, emailConfigured: false });
     const [connected, setConnected] = useState<any[]>([]);
 
     useEffect(() => {
@@ -30,6 +36,8 @@ function ConnectionsTab() {
     const handleSaveConfig = async () => {
         if (configOpen === 'whatsapp') {
             await apiFetch('/api/integrations/whatsapp/config', { method: 'POST', body: JSON.stringify({ accountId: config.WA_ACCOUNT_ID, token: config.WA_TOKEN }) });
+        } else if (configOpen === 'email') {
+            await apiFetch('/api/integrations/settings', { method: 'POST', body: JSON.stringify({ SENDGRID_API_KEY: config.SENDGRID_API_KEY, SENDER_EMAIL: config.SENDER_EMAIL }) });
         } else {
             await apiFetch('/api/integrations/settings', { method: 'POST', body: JSON.stringify(config) });
         }
@@ -126,6 +134,18 @@ function ConnectionsTab() {
                                 </div>
                             </>
                         )}
+                        {configOpen === 'email' && (
+                            <>
+                                <div className="col-span-2">
+                                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">SendGrid API Key</label>
+                                    <input value={config.SENDGRID_API_KEY} onChange={e=>setConfig({...config, SENDGRID_API_KEY: e.target.value})} type="password" className={inp} placeholder="SG.xxxxxxxxxxxx" />
+                                </div>
+                                <div className="col-span-2">
+                                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Verified Sender Email</label>
+                                    <input value={config.SENDER_EMAIL} onChange={e=>setConfig({...config, SENDER_EMAIL: e.target.value})} className={inp} placeholder="admin@thinkoutsource.co.za" />
+                                </div>
+                            </>
+                        )}
                     </div>
                     <div className="flex justify-end pt-4 gap-3">
                         <button onClick={() => setConfigOpen(null)} className="px-5 py-2 rounded-xl text-slate-400 font-bold border border-white/10 hover:bg-white/5 transition-all">Cancel</button>
@@ -138,20 +158,43 @@ function ConnectionsTab() {
 }
 
 function EmailComposerTab() {
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'admin';
     const [subject, setSubject] = useState('');
     const [to, setTo] = useState('');
     const [body, setBody] = useState('');
+    const [bulkMode, setBulkMode] = useState(false);
     const [sending, setSending] = useState(false);
     const [sent, setSent] = useState(false);
+    const [progress, setProgress] = useState(0);
 
-    const handleSend = () => {
-        if(!to || !subject || !body) return;
+    const handleSend = async () => {
+        if((!bulkMode && !to) || !subject || !body) return;
         setSending(true);
-        setTimeout(() => {
+        setProgress(0);
+        
+        try {
+            const r = await apiFetch('/api/integrations/email/send', {
+                method: 'POST',
+                body: JSON.stringify({
+                    to: bulkMode ? 'ALL_LEADS' : to,
+                    subject,
+                    body
+                })
+            });
+            
+            if (r.ok) {
+                setSent(true);
+                setTimeout(() => { setSent(false); setTo(''); setSubject(''); setBody(''); setBulkMode(false); }, 3000);
+            } else {
+                const d = await r.json();
+                alert(d.error || 'Failed to send email. Ensure SendGrid is configured.');
+            }
+        } catch (err) {
+            alert('Server error dispatching email.');
+        } finally {
             setSending(false);
-            setSent(true);
-            setTimeout(() => { setSent(false); setTo(''); setSubject(''); setBody(''); }, 3000);
-        }, 1500);
+        }
     };
 
     const inp = "w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50 text-sm";
@@ -164,17 +207,42 @@ function EmailComposerTab() {
                     <h2 className="text-xl font-black text-white">Direct Email Blast</h2>
                     <p className="text-slate-400 text-sm mt-1">Send HTML emails to current leads using the CRM Admin Gateway.</p>
                 </div>
-                <div className="px-3 py-1.5 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 text-[10px] font-bold tracking-widest uppercase flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                    SMTP Connected
+                <div className="flex gap-2">
+                    <button onClick={() => (window as any).openEmailConfig()} className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-white text-[10px] font-bold uppercase hover:bg-white/10 transition-all">⚙️ Setup SendGrid</button>
+                    <div className="px-3 py-1.5 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 text-[10px] font-bold tracking-widest uppercase flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                        Infrastructure Live
+                    </div>
                 </div>
             </div>
 
             <div className="space-y-4">
+                {isAdmin && (
+                    <div className="flex items-center gap-3 bg-white/3 p-4 rounded-2xl border border-white/5 mb-2">
+                        <button 
+                            onClick={() => setBulkMode(!bulkMode)}
+                            className={`w-12 h-6 rounded-full transition-all relative ${bulkMode ? 'bg-primary' : 'bg-slate-700'}`}
+                        >
+                            <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${bulkMode ? 'left-7' : 'left-1'}`} />
+                        </button>
+                        <div>
+                            <p className="text-white font-bold text-xs uppercase tracking-wider">Bulk Blast Mode</p>
+                            <p className="text-slate-500 text-[10px]">When enabled, this will send to **ALL LEADS** in the CRM database.</p>
+                        </div>
+                    </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">To (Email Address)</label>
-                        <input value={to} onChange={e=>setTo(e.target.value)} type="email" placeholder="customer@example.com" className={inp} />
+                        <input 
+                            disabled={bulkMode}
+                            value={bulkMode ? "ALL_SYSTEM_LEADS" : to} 
+                            onChange={e=>setTo(e.target.value)} 
+                            type="email" 
+                            placeholder="customer@example.com" 
+                            className={`${inp} disabled:opacity-50 disabled:bg-white/2`} 
+                        />
                     </div>
                     <div>
                         <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Compose As</label>
@@ -196,10 +264,10 @@ function EmailComposerTab() {
                 <div className="flex justify-end pt-2">
                     <button 
                         onClick={handleSend} 
-                        disabled={sending || sent || !to || !subject || !body}
+                        disabled={sending || sent || (!bulkMode && !to) || !subject || !body}
                         className="px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-black hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-2"
                     >
-                        {sending ? 'Dispatching...' : sent ? '✓ Email Sent Successfully!' : '✈ Send Secure Email'}
+                        {sending ? 'Dispatching Bulk...' : sent ? '✓ All Emails Dispatched!' : '✈ Send Secure Blast'}
                     </button>
                 </div>
             </div>
@@ -253,6 +321,19 @@ function AutomationsTab() {
 
 export default function IntegratedChannels() {
     const [activeTab, setActiveTab] = useState<Tab>('connections');
+    const [configTrigger, setConfigTrigger] = useState(0);
+    const [configOpen, setConfigOpen] = useState<any>(null); // Lifted for the trigger
+
+    useEffect(() => {
+        if (configTrigger > 0) setConfigOpen('email');
+    }, [configTrigger]);
+
+    useEffect(() => {
+        (window as any).openEmailConfig = () => {
+            setActiveTab('connections');
+            setConfigTrigger(prev => prev + 1);
+        };
+    }, []);
 
     return (
         <div className="space-y-6">

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { FileUp } from 'lucide-react';
 import { apiFetch } from '../../contexts/AuthContext';
 import Modal from '../shared/Modal';
 import type { Lead, LeadStatus, LeadPriority, Agent } from '../../types';
@@ -26,7 +27,7 @@ interface LeadManagementProps {
     onSelectLead: (id: number) => void;
 }
 
-const emptyForm = { name: '', company: '', email: '', phone: '', location: '', campaign: '', status: 'new' as LeadStatus, priority: 'medium' as LeadPriority, score: '50', value: '', assigned_to: '' };
+const emptyForm = { name: '', company: '', email: '', phone: '', location: '', status: 'new' as LeadStatus, priority: 'medium' as LeadPriority, score: '50', value: '', assigned_to: '' };
 
 export default function LeadManagement({ onSelectLead }: LeadManagementProps) {
     const [leads, setLeads] = useState<Lead[]>([]);
@@ -38,6 +39,8 @@ export default function LeadManagement({ onSelectLead }: LeadManagementProps) {
     const [form, setForm] = useState(emptyForm);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const fetchLeads = async () => {
         setLoading(true);
@@ -84,6 +87,37 @@ export default function LeadManagement({ onSelectLead }: LeadManagementProps) {
         setSaving(false);
     };
 
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setUploading(true);
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const r = await apiFetch('/api/leads/import/excel', {
+                method: 'POST',
+                // apiFetch handles Authorization header, but we need to let the browser set the Content-Type with boundary
+                body: formData,
+            });
+            
+            if (r.ok) {
+                const data = await r.json();
+                alert(`Successfully imported ${data.count} leads.`);
+                fetchLeads();
+            } else {
+                const d = await r.json();
+                alert(d.error || 'Failed to import leads.');
+            }
+        } catch (err) {
+            alert('An error occurred during upload.');
+        } finally {
+            setUploading(false);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+    };
+
     const inp = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 focus:outline-none focus:border-primary/50 text-sm';
 
     return (
@@ -91,12 +125,31 @@ export default function LeadManagement({ onSelectLead }: LeadManagementProps) {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-black text-white tracking-tight">Lead Management</h1>
-                    <p className="text-slate-400 text-sm mt-1">{leads.length} leads · All campaigns</p>
+                    <p className="text-slate-400 text-sm mt-1">{leads.length} leads total</p>
                 </div>
-                <motion.button onClick={() => setAddOpen(true)} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm glow-primary">
-                    + Add Lead
-                </motion.button>
+                <div className="flex gap-3">
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        onChange={handleFileUpload} 
+                        accept=".xlsx, .xls, .csv" 
+                        className="hidden" 
+                    />
+                    <motion.button 
+                        onClick={() => fileInputRef.current?.click()} 
+                        disabled={uploading}
+                        whileHover={{ scale: 1.03 }} 
+                        whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 bg-white/5 border border-white/10 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-white/10 transition-colors disabled:opacity-50"
+                    >
+                        <FileUp size={16} className={uploading ? "animate-pulse" : ""} />
+                        {uploading ? 'Uploading...' : 'Upload Excel'}
+                    </motion.button>
+                    <motion.button onClick={() => setAddOpen(true)} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm glow-primary">
+                        + Add Lead
+                    </motion.button>
+                </div>
             </div>
 
             {/* Filters */}
@@ -172,7 +225,6 @@ export default function LeadManagement({ onSelectLead }: LeadManagementProps) {
                     <div><label className="block text-xs text-slate-400 mb-1">Email</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inp} placeholder="john@acme.com" /></div>
                     <div><label className="block text-xs text-slate-400 mb-1">Phone</label><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={inp} placeholder="+27 11 000 0000" /></div>
                     <div><label className="block text-xs text-slate-400 mb-1">Location</label><input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className={inp} placeholder="Cape Town, SA" /></div>
-                    <div><label className="block text-xs text-slate-400 mb-1">Campaign</label><input value={form.campaign} onChange={e => setForm({ ...form, campaign: e.target.value })} className={inp} placeholder="SA SMB Campaign" /></div>
                     <div><label className="block text-xs text-slate-400 mb-1">Status</label>
                         <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value as LeadStatus })} className={`${inp} cursor-pointer`}>
                             {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}

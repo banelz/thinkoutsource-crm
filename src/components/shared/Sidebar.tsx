@@ -13,7 +13,6 @@ const adminNavItems = [
     { view: 'dashboard' as View, label: 'Dashboard', icon: '◉', desc: 'Overview' },
     { view: 'leads' as View, label: 'Leads', icon: '◎', desc: 'Manage' },
     { view: 'agents' as View, label: 'Agents', icon: '◈', desc: 'Fleet' },
-    { view: 'campaigns' as View, label: 'Campaigns', icon: '⚑', desc: 'Operations' },
     { view: 'channels' as View, label: 'Channels', icon: '⚏', desc: 'Integrations' },
     { view: 'analytics' as View, label: 'Analytics', icon: '◇', desc: 'Reports' },
 ];
@@ -21,6 +20,7 @@ const adminNavItems = [
 const agentNavItems = [
     { view: 'dashboard' as View, label: 'Dashboard', icon: '◉', desc: 'My Stats' },
     { view: 'my-leads' as View, label: 'My Leads', icon: '◎', desc: 'Manage' },
+    { view: 'channels' as View, label: 'Channels', icon: '⚏', desc: 'Direct Msg' },
     { view: 'my-analytics' as View, label: 'Analytics', icon: '◇', desc: 'My Data' },
 ];
 

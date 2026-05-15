@@ -134,4 +134,25 @@ router.get('/agent/:id', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/analytics/leaderboard - basic ranking for all agents
+router.get('/leaderboard', authenticateToken, async (req, res) => {
+    try {
+        const [ranking] = await pool.query(`
+            SELECT u.name, u.department,
+                COUNT(cl.id) AS calls_count,
+                SUM(CASE WHEN cl.outcome = 'converted' THEN 1 ELSE 0 END) AS conversions
+            FROM users u
+            LEFT JOIN call_logs cl ON cl.agent_id = u.id AND MONTH(cl.called_at) = MONTH(CURDATE()) AND YEAR(cl.called_at) = YEAR(CURDATE())
+            WHERE u.role = 'agent' AND u.is_active = 1
+            GROUP BY u.id
+            ORDER BY conversions DESC, calls_count DESC
+            LIMIT 10
+        `);
+        res.json(ranking);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error' });
+    }
+});
+
 export default router;

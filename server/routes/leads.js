@@ -70,14 +70,14 @@ router.get('/:id', authenticateToken, async (req, res) => {
 
 // POST /api/leads (admin only)
 router.post('/', authenticateToken, requireAdmin, async (req, res) => {
-    const { name, company, email, phone, location, campaign, status, priority, score, value, assigned_to } = req.body;
+    const { name, company, email, phone, location, status, priority, score, value, assigned_to } = req.body;
     if (!name) return res.status(400).json({ error: 'Name required' });
 
     try {
         const [result] = await pool.query(`
-      INSERT INTO leads (name, company, email, phone, location, campaign, status, priority, score, value, assigned_to, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [name, company, email, phone, location, campaign, status || 'new', priority || 'medium', score || 50, value, assigned_to || null, req.user.id]);
+          INSERT INTO leads (name, company, email, phone, location, status, priority, score, value, assigned_to, created_by)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [name, company, email, phone, location, 'new', priority || 'medium', score || 50, value, assigned_to || null, req.user.id]);
 
         const [newLead] = await pool.query('SELECT * FROM leads WHERE id = ?', [result.insertId]);
         res.status(201).json(newLead[0]);
@@ -89,7 +89,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
 
 // PUT /api/leads/:id
 router.put('/:id', authenticateToken, async (req, res) => {
-    const { name, company, email, phone, location, campaign, priority, score, value, assigned_to, payment_plan, next_debit_date } = req.body;
+    const { name, company, email, phone, location, priority, score, value, assigned_to, payment_plan, next_debit_date } = req.body;
     try {
         const [existing] = await pool.query('SELECT * FROM leads WHERE id = ?', [req.params.id]);
         if (!existing[0]) return res.status(404).json({ error: 'Lead not found' });
@@ -100,10 +100,10 @@ router.put('/:id', authenticateToken, async (req, res) => {
         }
 
         await pool.query(`
-      UPDATE leads SET name=?, company=?, email=?, phone=?, location=?, campaign=?,
+      UPDATE leads SET name=?, company=?, email=?, phone=?, location=?,
         priority=?, score=?, value=?, assigned_to=?, payment_plan=?, next_debit_date=?
       WHERE id = ?
-    `, [name, company, email, phone, location, campaign, priority, score, value, assigned_to, payment_plan || null, next_debit_date || null, req.params.id]);
+    `, [name, company, email, phone, location, priority, score, value, assigned_to, payment_plan || null, next_debit_date || null, req.params.id]);
 
         const [updated] = await pool.query('SELECT * FROM leads WHERE id = ?', [req.params.id]);
         res.json(updated[0]);
@@ -143,12 +143,12 @@ router.post('/import/bulk', authenticateToken, requireAdmin, async (req, res) =>
     try {
         const values = leads.map(l => [
             l.name, l.company || '', l.email || '', l.phone || '', l.location || '',
-            l.campaign_id || null, l.status || 'new', l.priority || 'medium',
+            l.status || 'new', l.priority || 'medium',
             l.score || 50, l.value || null, req.user.id
         ]);
 
         await pool.query(
-            'INSERT INTO leads (name, company, email, phone, location, campaign_id, status, priority, score, value, created_by) VALUES ?',
+            'INSERT INTO leads (name, company, email, phone, location, status, priority, score, value, created_by) VALUES ?',
             [values]
         );
         res.json({ success: true, count: leads.length });
@@ -173,7 +173,6 @@ router.post('/import/excel', authenticateToken, requireAdmin, upload.single('fil
             r.Email || r.email || '',
             r.Phone || r.phone || '',
             r.Location || r.location || '',
-            r.CampaignID || r.campaign_id || null,
             r.Status || r.status || 'new',
             r.Priority || r.priority || 'medium',
             parseInt(r.Score || r.score || 50),
@@ -183,7 +182,7 @@ router.post('/import/excel', authenticateToken, requireAdmin, upload.single('fil
 
         if (values.length > 0) {
             await pool.query(
-                'INSERT INTO leads (name, company, email, phone, location, campaign_id, status, priority, score, value, created_by) VALUES ?',
+                'INSERT INTO leads (name, company, email, phone, location, status, priority, score, value, created_by) VALUES ?',
                 [values]
             );
         }

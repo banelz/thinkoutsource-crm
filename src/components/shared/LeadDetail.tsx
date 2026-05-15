@@ -129,7 +129,6 @@ export default function LeadDetail({ leadId, onBack }: LeadDetailProps) {
                     {[
                         { label: 'Email', value: lead.email || '—' },
                         { label: 'Phone', value: lead.phone || '—' },
-                        { label: 'Campaign', value: lead.campaign || '—' },
                         { label: 'Assigned To', value: lead.assigned_to_name || 'Unassigned' },
                         { label: 'Lead Value', value: lead.value || '—' },
                     ].map(f => (
@@ -321,7 +320,6 @@ export default function LeadDetail({ leadId, onBack }: LeadDetailProps) {
                         { label: 'Email', key: 'email' },
                         { label: 'Phone', key: 'phone' },
                         { label: 'Location', key: 'location' },
-                        { label: 'Campaign', key: 'campaign' },
                         { label: 'Value', key: 'value' },
                     ].map(f => (
                         <div key={f.key} className={f.key === 'name' ? 'col-span-2' : ''}>
