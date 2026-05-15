@@ -14,21 +14,48 @@ const emptyForm = { name: '', email: '', password: '', department: 'Customer Sup
 
 export default function AgentManagement({ onSelectAgent }: AgentManagementProps) {
     const [agents, setAgents] = useState<Agent[]>([]);
+    const [requests, setRequests] = useState<any[]>([]);
+    const [activeTab, setActiveTab] = useState<'agents' | 'requests'>('agents');
     const [loading, setLoading] = useState(true);
     const [addOpen, setAddOpen] = useState(false);
     const [form, setForm] = useState(emptyForm);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [processingId, setProcessingId] = useState<number | null>(null);
 
     const fetchAgents = () => {
         setLoading(true);
         apiFetch('/api/agents').then(r => r.json()).then(d => { setAgents(Array.isArray(d) ? d : []); setLoading(false); });
     };
-    useEffect(() => { fetchAgents(); }, []);
+
+    const fetchRequests = () => {
+        apiFetch('/api/users/admin-requests').then(r => r.json()).then(d => { setRequests(Array.isArray(d) ? d : []); });
+    };
+
+    useEffect(() => { 
+        fetchAgents(); 
+        fetchRequests();
+    }, []);
 
     const handleToggleActive = async (agent: Agent) => {
         await apiFetch(`/api/agents/${agent.id}/active`, { method: 'PATCH', body: JSON.stringify({ is_active: !agent.is_active }) });
         fetchAgents();
+    };
+
+    const handleProcessRequest = async (id: number, status: 'approved' | 'rejected') => {
+        setProcessingId(id);
+        try {
+            const res = await apiFetch(`/api/users/admin-requests/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ status, admin_notes: status === 'approved' ? 'Approved by administrator' : 'Request denied' })
+            });
+            if (res.ok) {
+                fetchRequests();
+                if (status === 'approved') fetchAgents();
+            }
+        } finally {
+            setProcessingId(null);
+        }
     };
 
     const handleEnroll = async (e: React.FormEvent) => {
@@ -44,20 +71,29 @@ export default function AgentManagement({ onSelectAgent }: AgentManagementProps)
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-black text-white tracking-tight">Agent Fleet</h1>
-                    <p className="text-slate-400 text-sm mt-1">{agents.filter(a => a.is_active).length} active · {agents.length} total</p>
+                    <h1 className="text-3xl font-black text-white tracking-tight">Personnel Management</h1>
+                    <p className="text-slate-400 text-sm mt-1">{agents.length} users in system · {requests.length} pending requests</p>
                 </div>
-                <motion.button onClick={() => setAddOpen(true)} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm glow-primary">
-                    + Enroll Agent
-                </motion.button>
+                <div className="flex items-center gap-3">
+                    <div className="bg-white/5 p-1 rounded-xl border border-white/5 flex">
+                        <button onClick={() => setActiveTab('agents')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'agents' ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>Agents</button>
+                        <button onClick={() => setActiveTab('requests')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${activeTab === 'requests' ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>
+                            Requests
+                            {requests.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />}
+                        </button>
+                    </div>
+                    <motion.button onClick={() => setAddOpen(true)} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm glow-primary">
+                        + Enroll Agent
+                    </motion.button>
+                </div>
             </div>
 
             {loading ? (
-                <div className="text-center py-16 text-slate-500">Loading agents...</div>
-            ) : (
+                <div className="text-center py-16 text-slate-500">Loading data...</div>
+            ) : activeTab === 'agents' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {agents.map((agent, i) => (
                         <motion.div key={agent.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
@@ -81,7 +117,6 @@ export default function AgentManagement({ onSelectAgent }: AgentManagementProps)
                                 </div>
                             </div>
 
-                            {/* Stats */}
                             <div className="grid grid-cols-3 gap-3 mb-4">
                                 {[
                                     { label: 'Calls/Month', value: agent.calls_this_month },
@@ -95,7 +130,6 @@ export default function AgentManagement({ onSelectAgent }: AgentManagementProps)
                                 ))}
                             </div>
 
-                            {/* Progress bar */}
                             <div>
                                 <div className="flex justify-between text-[10px] text-slate-500 mb-1">
                                     <span>Monthly target progress</span>
@@ -107,7 +141,6 @@ export default function AgentManagement({ onSelectAgent }: AgentManagementProps)
                                 </div>
                             </div>
 
-                            {/* Actions row */}
                             <div className="flex gap-2 mt-4 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
                                 <button onClick={(e) => { e.stopPropagation(); onSelectAgent(agent.id); }} className="text-xs text-primary hover:underline font-semibold">View Details</button>
                                 <span className="text-slate-600">·</span>
@@ -118,6 +151,53 @@ export default function AgentManagement({ onSelectAgent }: AgentManagementProps)
                             </div>
                         </motion.div>
                     ))}
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {requests.length === 0 ? (
+                        <div className="text-center py-20 bg-white/3 rounded-3xl border border-white/5">
+                            <p className="text-slate-500 font-medium">No pending admin requests</p>
+                        </div>
+                    ) : (
+                        requests.map((req, i) => (
+                            <motion.div key={req.id} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
+                                className="glass-card rounded-2xl p-6 border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                            >
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center font-black text-xl border border-amber-500/20">
+                                        {req.name.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <h3 className="text-white font-bold">{req.name}</h3>
+                                        <p className="text-xs text-slate-400">{req.email}</p>
+                                        <p className="text-[10px] text-slate-500 mt-1 uppercase tracking-widest font-bold">Applied on {new Date(req.created_at).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex-1 max-w-md">
+                                    <p className="text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Reason for Request:</p>
+                                    <p className="text-xs text-slate-300 leading-relaxed italic">"{req.reason}"</p>
+                                </div>
+
+                                <div className="flex items-center gap-3">
+                                    <button 
+                                        disabled={processingId === req.id}
+                                        onClick={() => handleProcessRequest(req.id, 'rejected')}
+                                        className="px-4 py-2 rounded-xl text-xs font-bold text-red-400 hover:bg-red-500/10 border border-red-500/20 transition-all disabled:opacity-50"
+                                    >
+                                        Reject
+                                    </button>
+                                    <button 
+                                        disabled={processingId === req.id}
+                                        onClick={() => handleProcessRequest(req.id, 'approved')}
+                                        className="px-6 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white glow-emerald transition-all disabled:opacity-50"
+                                    >
+                                        {processingId === req.id ? 'Processing...' : 'Approve Access'}
+                                    </button>
+                                </div>
+                            </motion.div>
+                        ))
+                    )}
                 </div>
             )}
 

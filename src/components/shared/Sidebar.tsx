@@ -66,8 +66,16 @@ export default function Sidebar({ currentView, setView }: SidebarProps) {
 
             {/* User info + logout */}
             <div className="p-4 border-t border-white/5">
-                <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/3 mb-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary font-bold text-sm flex-shrink-0">
+                <motion.button
+                    onClick={() => setView('settings')}
+                    whileHover={{ x: 4 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl mb-2 transition-all text-left group ${currentView === 'settings'
+                        ? 'bg-primary/15 border border-primary/25 text-white'
+                        : 'bg-white/3 border border-transparent hover:bg-white/5'
+                        }`}
+                >
+                    <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary font-bold text-sm flex-shrink-0 group-hover:scale-110 transition-transform">
                         {user?.name?.charAt(0) || '?'}
                     </div>
                     <div className="min-w-0">
@@ -76,7 +84,7 @@ export default function Sidebar({ currentView, setView }: SidebarProps) {
                             {user?.role}
                         </p>
                     </div>
-                </div>
+                </motion.button>
                 <motion.button
                     onClick={logout}
                     whileHover={{ x: 2 }}

@@ -1,0 +1,43 @@
+# ============================================================
+# ThinkOutsource CRM - API Subdomain (api.crm.thinkoutsource.co.za)
+# Apache .htaccess for Phusion Passenger (DirectAdmin)
+# ============================================================
+
+# Disable directory listing
+Options -Indexes
+
+# Route ALL requests through Passenger (Node.js app)
+PassengerEnabled on
+PassengerAppEnv production
+PassengerStartupFile passenger_entry.cjs
+PassengerAppType node
+PassengerAppRoot /home/sparkpal/domains/api.crm.thinkoutsource.co.za/public_html
+
+# Passenger will handle everything - no static file serving
+# This prevents Apache from intercepting requests and returning 404
+
+# ── Apache-level CORS safety net ────────────────────────────
+# This fires BEFORE Passenger and handles the OPTIONS preflight
+# in case Apache intercepts it before reaching Node.js.
+<IfModule mod_headers.c>
+    # Only apply to requests from the CRM frontend
+    SetEnvIf Origin "^https?://(crm\.thinkoutsource\.co\.za|localhost(:\d+)?)$" CORS_ORIGIN=$0
+
+    Header always set Access-Control-Allow-Origin "%{CORS_ORIGIN}e" env=CORS_ORIGIN
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+    Header always set Access-Control-Allow-Headers "X-Requested-With, Content-Type, Authorization, Accept, Origin"
+    Header always set Access-Control-Allow-Credentials "true"
+    Header always set Access-Control-Max-Age "86400"
+    Header always set Vary "Origin"
+</IfModule>
+
+# ── Handle OPTIONS preflight at Apache level ─────────────────
+# Returns immediately without hitting Node.js to avoid any
+# Passenger startup latency on preflight checks.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Respond to OPTIONS preflight immediately
+    RewriteCond %{REQUEST_METHOD} OPTIONS
+    RewriteRule .* - [R=204,L]
+</IfModule>

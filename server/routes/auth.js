@@ -44,7 +44,7 @@ router.post('/login', async (req, res) => {
             },
         });
     } catch (err) {
-        console.error(err);
+        console.error('Login Error:', err);
         res.status(500).json({ error: 'Server error' });
     }
 });
@@ -64,14 +64,16 @@ router.post('/register', async (req, res) => {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
+        const userRole = 'agent'; // All new signups default to agent
+        
         const [result] = await pool.query(
             'INSERT INTO users (name, email, password_hash, role, department, phone) VALUES (?, ?, ?, ?, ?, ?)',
-            [name, email, hashedPassword, role || 'agent', department || 'General', phone || '']
+            [name, email, hashedPassword, userRole, department || 'General', phone || '']
         );
 
         const userId = result.insertId;
         const token = jwt.sign(
-            { id: userId, role: role || 'agent', name, email },
+            { id: userId, role: userRole, name, email },
             JWT_SECRET,
             { expiresIn: '8h' }
         );
@@ -82,13 +84,13 @@ router.post('/register', async (req, res) => {
                 id: userId,
                 name,
                 email,
-                role: role || 'agent',
+                role: userRole,
                 department: department || 'General',
                 phone: phone || '',
             },
         });
     } catch (err) {
-        console.error(err);
+        console.error('Registration Error:', err);
         res.status(500).json({ error: 'Server error' });
     }
 });

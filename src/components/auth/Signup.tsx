@@ -89,13 +89,6 @@ export default function Signup() {
                                 <input type="password" required className={inp} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">Role</label>
-                                <select className={inp} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-                                    <option value="agent">Call Agent</option>
-                                    <option value="admin">Administrator</option>
-                                </select>
-                            </div>
-                            <div>
                                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">Department</label>
                                 <input className={inp} value={form.department} onChange={e => setForm({ ...form, department: e.target.value })} placeholder="Support" />
                             </div>

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { AuthUser } from '../types';
+import { getApiUrl } from '../lib/api';
 
 interface AuthContextType {
     user: AuthUser | null;
@@ -29,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const login = useCallback(async (email: string, password: string) => {
         try {
-            const res = await fetch('/api/auth/login', {
+            const res = await fetch(`${getApiUrl()}/api/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password }),
@@ -84,15 +85,5 @@ export function useAuth() {
     return ctx;
 }
 
-// Helper: authenticated fetch
-export async function apiFetch(path: string, options: RequestInit = {}) {
-    const token = localStorage.getItem('to_token');
-    return fetch(path, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            ...(options.headers || {}),
-        },
-    });
-}
+// Re-export apiFetch from the centralized API lib for backward compatibility
+export { apiFetch } from '../lib/api';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { apiFetch } from '../../contexts/AuthContext';
+import { apiFetch, getApiUrl } from '../../lib/api';
 import { Campaign, Agent } from '../../types';
 import Modal from '../shared/Modal';
 
@@ -297,8 +297,8 @@ function ImportModal({ isOpen, onClose, campaigns }: any) {
                 const formData = new FormData();
                 formData.append('file', file);
                 // We don't use apiFetch for multipart easily, let's just use native fetch with token
-                const token = localStorage.getItem('crm_token');
-                const res = await fetch('/api/leads/import/excel', {
+                const token = localStorage.getItem('to_token');
+                const res = await fetch(`${getApiUrl()}/api/leads/import/excel`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}` },
                     body: formData

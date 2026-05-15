@@ -13,6 +13,7 @@ import AgentDetail from './components/admin/AgentDetail';
 import AdminAnalytics from './components/admin/AdminAnalytics';
 import CampaignManagement from './components/admin/CampaignManagement';
 import IntegratedChannels from './components/admin/IntegratedChannels';
+import UserSettings from './components/shared/UserSettings';
 
 // Agent pages
 import AgentDashboard from './components/agent/AgentDashboard';
@@ -62,6 +63,8 @@ function AppInner() {
   };
 
   const renderView = () => {
+    if (currentView === 'settings') return <UserSettings />;
+    
     if (currentView === 'lead-detail' && selectedLeadId !== null) {
       return <LeadDetail leadId={selectedLeadId} onBack={() => setCurrentView(user.role === 'admin' ? 'leads' : 'my-leads')} />;
     }
@@ -113,15 +116,18 @@ function AppInner() {
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-glow" />
               <span className="text-[11px] text-slate-500 font-semibold hidden md:block">LIVE</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5">
-              <div className="w-6 h-6 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary text-xs font-black">
+            <button 
+                onClick={() => setCurrentView('settings')}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all group"
+            >
+              <div className="w-6 h-6 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary text-xs font-black group-hover:scale-110 transition-transform">
                 {user.name.charAt(0)}
               </div>
-              <div className="hidden md:block">
+              <div className="hidden md:block text-left">
                 <p className="text-xs font-semibold text-white leading-tight">{user.name}</p>
                 <p className={`text-[9px] font-bold uppercase tracking-widest ${user.role === 'admin' ? 'text-primary' : 'text-accent-cyan'}`}>{user.role}</p>
               </div>
-            </div>
+            </button>
           </div>
         </header>
 
